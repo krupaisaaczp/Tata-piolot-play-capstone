@@ -257,6 +257,60 @@ The model achieved a test business cost of ₹40,200, demonstrating how machine 
 
 # Part C: Customer Segmentation and Spend Prediction
 
+### 1. Customer Segmentation
+
+Applied K-means clustering using:
+- Tenure months
+- Weekly viewing hours
+- Monthly recharge amount
+
+Compared K values from 2 to 8 using inertia and silhouette score.
+
+Selected K=4 to create four meaningful customer segments:
+
+| Segment | Subscribers | Average Tenure | Average Recharge | Churn Rate |
+|---|---:|---:|---:|---:|
+| Budget Customers | 593 | 23.6 | ₹301.33 | 22.4% |
+| Loyal Customers | 543 | 34.2 | ₹559.73 | 13.4% |
+| Premium Customers | 480 | 34.2 | ₹942.32 | 10.6% |
+| At-Risk Customers | 784 | 6.3 | ₹513.51 | 32.8% |
+
+### 2. New Subscriber Assignment
+
+Assigned a new subscriber with:
+- Tenure: 4 months
+- Weekly viewing hours: 15
+- Monthly recharge: ₹520
+
+The subscriber was assigned to the At-Risk Customers segment using Euclidean distance. The manual assignment matched the K-means prediction.
+
+### 3. Correlation and Spend Prediction
+
+Identified five highly correlated feature pairs with correlation above 0.90.
+
+Trained three regression models using non-churned subscribers:
+
+| Model | MAE | RMSE | R² |
+|---|---:|---:|---:|
+| Linear Regression | ₹19.71 | ₹24.18 | 0.9937 |
+| Ridge Regression | ₹19.71 | ₹24.18 | 0.9937 |
+| Lasso Regression | ₹19.67 | ₹24.14 | 0.9937 |
+
+Lasso reduced the coefficients of `hours_watched_per_week` and `channels_watched` to zero.
+
+The coefficient stability experiment showed standard deviations of 2.220 for Linear Regression and 2.219 for Ridge Regression.
+
+### 4. Revenue at Risk
+
+Calculated revenue at risk using:
+
+Revenue at Risk = Churn Probability × Predicted Next-Cycle Spend
+
+Ranked the 480 Part B test subscribers and saved the top 15 in `outputs/retention_priority.csv`.
+
+14 of the top 15 subscribers were actual churners.
+
+This is a retrospective evaluation because actual churn outcomes were already known for the test subscribers.
 
 ---
 
