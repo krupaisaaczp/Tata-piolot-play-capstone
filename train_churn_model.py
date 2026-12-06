@@ -4,7 +4,7 @@ from pathlib import Path
 from sklearn.model_selection import train_test_split
 import numpy as np
 import joblib
-
+from features import build_model_features   
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 from sklearn.impute import SimpleImputer
@@ -30,71 +30,17 @@ recharges = pd.read_csv(
 )
 
 
-# Convert recharge dates into proper date format
-recharges["recharge_date"] = pd.to_datetime(recharges["recharge_date"])
+# Build the same features using the shared feature function.
+# Keep the churn target before building model features.
+churn_target = subscribers["churned"].copy()
 
-# Set the prediction reference date
-reference_date = pd.Timestamp("2026-03-31")
+# Build the shared model features.
+subscribers = build_model_features(subscribers, recharges)
 
-# Consider recharge records from the previous six months
-six_months_ago = pd.Timestamp("2025-10-01")
+# Add the churn target back for model training.
+subscribers["churned"] = churn_target
 
-recent_recharges = recharges[
-    (recharges["recharge_date"] >= six_months_ago) &
-    (recharges["recharge_date"] <= reference_date)
-].copy()
-
-# Count successful and failed recharges for each subscriber
-recharge_counts = (
-    recent_recharges
-    .assign(
-        successful=lambda data: (data["status"] == "success").astype(int),
-        failed=lambda data: (data["status"] == "failed").astype(int)
-    )
-    .groupby("subscriber_id")
-    .agg(
-        n_success_6m=("successful", "sum"),
-        n_failed_6m=("failed", "sum")
-    )
-    .reset_index()
-)
-
-# Find each subscriber's latest successful recharge
-last_successful_recharge = (
-    recharges[recharges["status"] == "success"]
-    .groupby("subscriber_id")["recharge_date"]
-    .max()
-    .reset_index()
-)
-
-# Calculate days since the last successful recharge
-last_successful_recharge["recency_days"] = (
-    reference_date - last_successful_recharge["recharge_date"]
-).dt.days
-
-# Add the new recharge features to subscriber data
-subscribers = subscribers.merge(
-    recharge_counts,
-    on="subscriber_id",
-    how="left"
-)
-
-subscribers = subscribers.merge(
-    last_successful_recharge[["subscriber_id", "recency_days"]],
-    on="subscriber_id",
-    how="left"
-)
-
-# Missing recharge counts mean no recorded recharges
-subscribers["n_success_6m"] = (
-    subscribers["n_success_6m"].fillna(0)
-)
-
-subscribers["n_failed_6m"] = (
-    subscribers["n_failed_6m"].fillna(0)
-)
-
-# Keep missing recency values missing for later imputation
+# Display the new recharge features.
 print("\nNEW RECHARGE FEATURES")
 print(
     subscribers[
@@ -106,7 +52,6 @@ print(
     "\nSubscribers with missing recency:",
     subscribers["recency_days"].isna().sum()
 )
-
 
 # Display basic information about subscribers
 print("SUBSCRIBER DATA")
